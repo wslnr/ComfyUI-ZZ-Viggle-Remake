@@ -105,7 +105,13 @@ class RemakeConditioning:
         # text only: one label per 2 fps block of the source, one per reference, then the prompt, each tokenized on its own
         segments = ["<Video 1>: ", *["<%.1f seconds>" % s for s in stamps(nf)],
                     *["<Picture %d>: " % (i + 1) for i in range(len(refs))], prompt]
-        tokens = {"qwen3vl_32b": [[t for s in segments for t in clip.tokenize(s)["qwen3vl_32b"][0]]]}
+        tokenized = [clip.tokenize(s) for s in segments]
+        clip_key = next(iter(tokenized[0]))
+        tokens = {
+            clip_key: [
+                [t for part in tokenized for t in part[clip_key][0]]
+            ]
+        }
         positive = clip.encode_from_tokens_scheduled(tokens)
         # references: the source, then the images at their own short_edge (rounded to 32, no area cap)
         z = vae.encode(source)
